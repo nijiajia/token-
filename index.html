@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模型工厂维度评估 Token 与账单优化报告</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <span class="eyebrow">Competitive Intelligence · Token Economics</span>
+    <h1>模型工厂维度评估 Token 与账单优化报告</h1>
+    <p>从单价到账单：六大业务场景 × 三档模型 × 关键成本因子，拆解不同厂商的真实成本差异，并给出可落地的降本路径。</p>
+    <div class="meta">
+      <span>报告日期：<strong>2026-12-22</strong></span>
+      <span>覆盖：<strong>10 家厂商 / 31 个主力与变体版本</strong></span>
+      <span>价格口径：<strong>官方标价，USD / CNY 双币种</strong></span>
+      <span>汇率假设：<strong>1 USD ≈ 7.2 CNY</strong></span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <a href="#summary">核心结论</a>
+    <a href="#method">测算口径</a>
+    <a href="#positioning">竞品定位</a>
+    <a href="#landscape">价格全景</a>
+    <a href="#scenarios">业务场景</a>
+    <a href="#cost-model">同场景比价</a>
+    <a href="#billing">账单因子</a>
+    <a href="#roadmap">落地路线</a>
+    <a href="#sources">数据来源</a>
+  </nav>
+
+  <section id="summary">
+    <div class="section-head">
+      <span class="no">01</span>
+      <h2>核心结论</h2>
+      <span class="sub">价格依据：厂商官方定价页；维度排序：本报告测算</span>
+    </div>
+
+    <div class="card">
+      <p class="lead">影响 token 账单的不是单一单价，而是以下八个维度。按影响量级排序，越靠前越应该优先治理。</p>
+
+      <div class="dimension-chart">
+        <div class="dimension-row">
+          <div class="dimension-label">模型档位（含 tokenizer 折算）</div>
+          <div class="dimension-bar"><span style="width:100%"></span></div>
+          <div class="dimension-value">决定性</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">输入 token 长度</div>
+          <div class="dimension-bar"><span style="width:88%"></span></div>
+          <div class="dimension-value">高</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">输出 token / 思维链</div>
+          <div class="dimension-bar"><span style="width:82%"></span></div>
+          <div class="dimension-value">高</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">缓存命中率</div>
+          <div class="dimension-bar"><span style="width:70%"></span></div>
+          <div class="dimension-value">高</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">重试 / Agent 循环</div>
+          <div class="dimension-bar"><span style="width:62%"></span></div>
+          <div class="dimension-value">中高</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">Batch / 错峰</div>
+          <div class="dimension-bar"><span style="width:45%"></span></div>
+          <div class="dimension-value">中</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">长上下文 / 阶梯价</div>
+          <div class="dimension-bar"><span style="width:40%"></span></div>
+          <div class="dimension-value">中</div>
+        </div>
+        <div class="dimension-row">
+          <div class="dimension-label">工具 / 多模态</div>
+          <div class="dimension-bar"><span style="width:30%"></span></div>
+          <div class="dimension-value">视场景</div>
+        </div>
+      </div>
+      <p class="small">注：条形长度表示相对影响量级，具体权重随业务场景变化，不代表固定百分比。</p>
+
+      <div class="callout good">
+        <strong>一句话结论：</strong>模型档位决定单价上限，输入/输出结构决定用量，缓存与重试决定浪费；按场景路由、压缩上下文并提高缓存命中，在本报告的测算口径下可降低 50%–80% 的 token 成本，同时需用质量评估守住底线。
+      </div>
+
+      <div class="source-note">
+        <strong>依据说明：</strong>价格数据来自 10 家厂商官方定价页（OpenAI、Anthropic、Google、DeepSeek、火山方舟、阿里百炼、Kimi、智谱、MiniMax、百度千帆），完整链接见 <a href="#sources">第 09 节数据来源</a>。维度排序、50%–80% 降本区间与场景成本，是基于本报告第 06 节成本测算的建模归纳，不是厂商公开统计或行业统一口径。
+      </div>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="section-head">
+      <span class="no">02</span>
+      <h2>测算口径与假设</h2>
+      <span class="sub">避免“单价对比”陷阱</span>
+    </div>
+
+    <div class="card">
+      <p>本报告的价格来自各厂商官方定价页，采集日期为 2026-12-22。海外模型以美元标价，国内模型以人民币标价；为了横向比较，国内价格按 <strong>1 USD = 7.2 CNY</strong> 折算为美元，仅用于量级对比，实际结算以厂商账单为准。百度 ERNIE 5.5 Flash 为公开资料参考价，实际以千帆控制台为准。</p>
+
+      <div class="formula">
+        目录价成本 ≈ 调用量 × 重试系数 × Batch 折扣 × [<br>
+        &nbsp;&nbsp;(未命中输入 × 输入单价 + 命中输入 × 缓存单价 + 输出 × 推理倍数 × 输出单价) / 1,000,000<br>
+        ]<br><br>
+        <b>缓存净收益</b> = 命中节省 − 缓存写入溢价 − 缓存存储费<br>
+        <b>实付账单</b> ≈ 目录价成本 × 商务折扣 × 阶梯系数 − 免费/赠送额度
+      </div>
+
+      <div class="scope-chart">
+        <div class="scope-summary">
+          <div class="scope-summary-head">
+            <strong>测算覆盖范围</strong>
+            <span class="small">左栏为目录价口径，右栏为待叠加/待回填项</span>
+          </div>
+          <div class="scope-meter">
+            <span class="covered" style="width:65%"></span>
+            <span class="excluded" style="width:35%"></span>
+          </div>
+          <div class="small">蓝色为本次测算覆盖，橙色为需单独核算；比例仅为范围示意，不代表金额占比。</div>
+        </div>
+
+        <div class="scope-columns">
+          <div class="scope-column covered">
+            <h4>纳入测算（目录价口径）</h4>
+            <div class="scope-item"><span>输入 / 输出 tokens</span><span>核心</span></div>
+            <div class="scope-item"><span>缓存命中节省</span><span>未扣写入/存储</span></div>
+            <div class="scope-item"><span>思维链 / 推理放大</span><span>已计入</span></div>
+            <div class="scope-item"><span>失败重试 / Agent 循环</span><span>初始假设</span></div>
+            <div class="scope-item"><span>Batch / 峰谷价</span><span>已计入</span></div>
+            <div class="scope-item"><span>模型档位（目录价）</span><span>已计入</span></div>
+          </div>
+          <div class="scope-column excluded">
+            <h4>暂不纳入 / 需单独核算</h4>
+            <div class="scope-item"><span>缓存写入溢价 + 存储费</span><span>净收益扣减</span></div>
+            <div class="scope-item"><span>检索侧模型调用（embedding / rerank）</span><span>按量计费</span></div>
+            <div class="scope-item"><span>向量库存储、网络、存储、人力</span><span>基础设施</span></div>
+            <div class="scope-item"><span>长上下文分段溢价</span><span>待回填</span></div>
+            <div class="scope-item"><span>阶梯价、承诺用量、商务折扣</span><span>合同口径</span></div>
+            <div class="scope-item"><span>蒸馏 / 微调训练成本</span><span>一次性</span></div>
+            <div class="scope-item"><span>免费额度 / 赠送额度</span><span>预算抵扣</span></div>
+          </div>
+        </div>
+        <p class="small">tokenizer 差异已折算进输入/输出 token 数，不单独列成本项；结构化输出/函数调用的重试已并入“失败重试 / Agent 循环”系数。</p>
+      </div>
+
+      <div class="callout warn">
+        <strong>三个容易忽略的计费细节：</strong>Claude 4.7 及之后模型的新 tokenizer 对同一段文本可能多产生约 30% tokens；Gemini 3.8 Flash 目前的 $0.75/$3.75 是促销价，2027-01-01 起将翻倍至 $1.50/$7.50；DeepSeek 峰谷价差可达 2 倍。做年度预算时必须把这些变化纳入敏感性分析。
+      </div>
+
+      <h3>口径校验与边界</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>议题</th><th>风险 / 误区</th><th>本报告处理</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>缓存命中 vs 写入/存储</strong></td>
+              <td>只算命中折扣会漏掉写入溢价和存储费；把两栏直接相加又可能重复计算。</td>
+              <td>左栏只算“命中带来的节省”，右栏列“写入溢价 + 存储费”；净收益 = 左 − 右。当前月度成本仅计命中折扣，未扣右栏。</td>
+            </tr>
+            <tr>
+              <td><strong>重试系数</strong></td>
+              <td>固定系数容易被误读为行业标准或厂商公开数据。</td>
+              <td>1.00–1.30 为初始假设值，来源是任务复杂度分档 + 框架默认重试机制；上线后按 trace 实测回填，不对外宣称行业标准。</td>
+            </tr>
+            <tr>
+              <td><strong>tokenizer</strong></td>
+              <td>把 tokenizer 单列为“已计入”会让人误以为存在独立费用。</td>
+              <td>tokenizer 只影响 token 数量，已按各模型折算进输入/输出 tokens，不单独计费。</td>
+            </tr>
+            <tr>
+              <td><strong>RAG 检索侧调用</strong></td>
+              <td>把 embedding / rerank 归入“基础设施”会低估 RAG 的真实可变成本。</td>
+              <td>embedding / rerank 单列为“按量模型调用”，本次测算未计入，RAG 场景需单独叠加；只把向量库存储归入基础设施。</td>
+            </tr>
+            <tr>
+              <td><strong>阶梯价与商务折扣</strong></td>
+              <td>左栏用目录价、右栏再谈折扣，两栏口径不一致会对不上账。</td>
+              <td>左栏明确为目录价；实付 = 目录价 × 商务折扣 × 阶梯系数。本次测算未应用商务折扣和阶梯价。</td>
+            </tr>
+            <tr>
+              <td><strong>长上下文溢价</strong></td>
+              <td>超长 prompt 可能触发分段/阶梯计价，按标准价测算会低估。</td>
+              <td>价格表已备注部分模型的长上下文价；场景测算暂按标准价，需按真实请求长度回填。</td>
+            </tr>
+            <tr>
+              <td><strong>其他影响项</strong></td>
+              <td>工具调用重试、蒸馏/微调训练、免费额度未处理。</td>
+              <td>工具调用重试并入 Agent 循环；蒸馏/微调训练为一次性成本，未计入推理账单；免费/赠送额度未扣除，预算需按实付口径调整。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="positioning">
+    <div class="section-head">
+      <span class="no">03</span>
+      <h2>竞品定位：谁更适合什么场景</h2>
+      <span class="sub">价格、能力、生态与合规的综合权衡</span>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>厂商</th><th>价格定位</th><th>优势</th><th>主要短板</th><th>最适合</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>OpenAI</strong></td><td>中高</td><td>模型矩阵完整、工具生态成熟、稳定性和文档好</td><td>旗舰档价格高；长上下文有溢价</td><td>通用生产、Agent、多模态</td></tr>
+            <tr><td><strong>Anthropic</strong></td><td>中高</td><td>长上下文、代码与写作质量强；缓存折扣明确</td><td>输出单价偏高；新 tokenizer 可能多耗 tokens</td><td>代码、长文档、复杂写作</td></tr>
+            <tr><td><strong>Google</strong></td><td>中低</td><td>Flash 档性价比高；多模态与长上下文强</td><td>促销价到期后上涨；产品线复杂</td><td>RAG、多模态、成本敏感型</td></tr>
+            <tr><td><strong>DeepSeek</strong></td><td>低</td><td>价格极具进攻性；缓存命中价低；峰谷价</td><td>能力边界与可用性需验证；生态较新</td><td>批量、中文、成本优先</td></tr>
+            <tr><td><strong>字节 / 火山</strong></td><td>低–中</td><td>中文场景、豆包生态、国内合规与延迟优势</td><td>海外覆盖有限；旗舰能力需按任务评估</td><td>中文客服、内容、国内业务</td></tr>
+            <tr><td><strong>阿里 / 通义</strong></td><td>低–中</td><td>Qwen 系列完整；百炼平台与国内云集成好</td><td>型号迭代快；价格阶梯复杂</td><td>国内企业、RAG、混合云</td></tr>
+            <tr><td><strong>月之暗面</strong></td><td>中</td><td>长上下文与中文写作；K3.2 Flash 价格低</td><td>旗舰输出价高；产品线调整频繁</td><td>长文档、中文内容</td></tr>
+            <tr><td><strong>智谱</strong></td><td>低–中</td><td>GLM 系列性价比高；多模态与 OCR 有特色</td><td>旗舰能力与生态需按场景验证</td><td>国内多模态、OCR、成本敏感</td></tr>
+            <tr><td><strong>MiniMax</strong></td><td>低–中</td><td>M2.7 定价均衡；语音与多模态能力</td><td>模型矩阵与文档相对少</td><td>语音、内容、国内业务</td></tr>
+            <tr><td><strong>百度 / 千帆</strong></td><td>低</td><td>ERNIE 中文生态、国内合规、谷时折扣</td><td>旗舰能力与开发者生态需评估</td><td>国内政企、中文场景</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>选型建议</h3>
+      <ul>
+        <li><strong>成本优先、任务标准化：</strong>优先看 DeepSeek、Qwen Flash、Doubao Lite、GLM Flash、Gemini Flash；用 Batch 和缓存进一步压低。</li>
+        <li><strong>质量优先、任务复杂：</strong>GPT-5.5、Claude Opus/Fable、Gemini 4 Argon、Qwen4-Max、Kimi K3.1 Pro；通过路由只把难任务交给旗舰。</li>
+        <li><strong>中文与合规优先：</strong>国内厂商在数据驻留、发票、时延和中文语料上更有优势；跨境业务再考虑海外模型。</li>
+        <li><strong>不要单供应商锁定：</strong>至少保留两家可切换的模型，按场景做 A/B；用统一网关屏蔽厂商差异。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="landscape">
+    <div class="section-head">
+      <span class="no">04</span>
+      <h2>价格全景：按厂商 / 家族分组对比</h2>
+      <span class="sub">当前主力 + 上一代可选 + 特殊变体</span>
+    </div>
+
+    <div class="card">
+      <p>下表按<strong>厂商 / 家族</strong>分组，每个家族只展示当前主力、上一代可选和特殊变体。关键计费信息不再藏在备注里：长上下文、峰谷价、缓存写入、Batch 和生效期分别成列；上一代版本标灰，可通过“状态”筛选隐藏。</p>
+
+      <div class="toolbar">
+        <div class="group" id="filter-region">
+          <button class="active" data-value="全部">全部地区</button>
+          <button data-value="海外">海外</button>
+          <button data-value="国内">国内</button>
+        </div>
+        <div class="group" id="filter-tier">
+          <button class="active" data-value="全部">全部档位</button>
+          <button data-value="旗舰">旗舰</button>
+          <button data-value="均衡">均衡</button>
+          <button data-value="经济">经济</button>
+        </div>
+        <div class="group" id="filter-status">
+          <button class="active" data-value="全部">全部状态</button>
+          <button data-value="当前主力">当前主力</button>
+          <button data-value="上一代">上一代</button>
+          <button data-value="特殊变体">特殊变体</button>
+        </div>
+        <span class="hint" id="pricing-count"></span>
+      </div>
+
+      <div class="table-collapse is-collapsed" id="pricing-collapse">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>厂商 / 家族 / 模型</th>
+                <th>档位 / 地区 / 状态</th>
+                <th>原生价（输入 / 输出）</th>
+                <th>美元折算（输入 / 输出）</th>
+                <th>缓存（命中 / 写入）</th>
+                <th>长上下文 / 阶梯</th>
+                <th>峰谷 / 变体</th>
+                <th>Batch</th>
+                <th>生效期 / 计费模式</th>
+              </tr>
+            </thead>
+            <tbody id="pricing-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="table-more" id="pricing-more">
+        <button class="table-more-btn" id="pricing-toggle" type="button" aria-expanded="false" aria-controls="pricing-collapse">
+          <span class="table-more-text">展开全部版本</span>
+          <span class="table-more-chev">↓</span>
+        </button>
+      </div>
+
+      <p class="small">价格采集 2026-12-22；国内模型按 1 USD ≈ 7.2 CNY 折算。状态说明：当前主力 = 建议优先比价；上一代 = 兼容/低价可选；特殊变体 = 峰谷、高速版、长上下文等。海外模型原生价即美元，美元折算列显示“同左”。</p>
+
+      <div class="landscape-extra">
+      <div class="grid-3" style="margin-top:16px">
+        <div class="factor"><h4>旗舰档</h4><p>美元标价约 $4–13 / $20–68；人民币标价约 ¥6–13 / ¥28–68（折合约 $0.8–1.8 / $3.9–9.4）。适合复杂推理、代码、长程 Agent；可通过缓存和路由控制用量。</p></div>
+        <div class="factor"><h4>均衡档</h4><p>美元标价约 $0.75–2.5 / $3.75–15；人民币标价约 ¥2.1–3 / ¥8.4–15（折合约 $0.3–0.4 / $1.2–2.1）。多数生产场景的“甜点区”，质量与成本平衡。</p></div>
+        <div class="factor"><h4>经济档</h4><p>美元标价约 $0.10–0.75 / $0.50–4.50；人民币标价约 ¥0.8–2 / ¥2.7–8（折合约 $0.1–0.3 / $0.4–1.1）。适合分类、抽取、客服 FAQ、批量清洗；需重点做质量抽检。</p></div>
+      </div>
+
+      <p class="small" style="margin-top:14px">阶梯/承诺量：需商务谈</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="scenarios">
+    <div class="section-head">
+      <span class="no">05</span>
+      <h2>业务场景：15 个典型场景</h2>
+      <span class="sub">文本 / 多模态 / 数据与 Agent</span>
+    </div>
+
+    <div class="card">
+      <p class="lead">文本场景看三档 token 成本；多模态、实时与 Agent 场景看计费口径和成本驱动。</p>
+      <div class="scenario-picker" id="scenario-picker"></div>
+      <div class="scenario-panel" id="scenario-panel"></div>
+      <div class="scenario-conclusion">
+        <div class="conclusion-heading">选型结论 <span>随场景切换</span></div>
+        <div id="scenario-conclusion"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cost-model">
+    <div class="section-head">
+      <span class="no">06</span>
+      <h2>同场景模型成本对比</h2>
+      <span class="sub">跟随上方场景切换，重点看同一场景不同模型的价差</span>
+    </div>
+
+    <div class="card">
+      <div class="cost-compare-head">
+        <div>
+          <span class="eyebrow">当前场景</span>
+          <h3 id="cost-scenario-name">智能客服</h3>
+          <p id="cost-scenario-meta">选择上方场景后自动更新</p>
+        </div>
+        <div class="cost-compare-kpis" id="cost-compare-kpis"></div>
+      </div>
+
+      <div class="cost-compare-chart" id="cost-compare-chart"></div>
+      <div id="cost-compare-summary"></div>
+      <p class="small" id="cost-compare-note"></p>
+    </div>
+  </section>
+
+  <section id="billing">
+    <div class="section-head">
+      <span class="no">07</span>
+      <h2>三层成本治理视角</h2>
+      <span class="sub">影响账单的关键因素：使用行为 × 平台治理 × 供应结算</span>
+    </div>
+
+    <div class="factor-tabs">
+      <button class="factor-tab active" data-factor-tab="downstream">下游客户维度</button>
+      <button class="factor-tab" data-factor-tab="platform">平台治理维度</button>
+      <button class="factor-tab" data-factor-tab="upstream">上游供应商维度</button>
+    </div>
+
+    <div data-factor-view="downstream">
+      <div class="card">
+      <p>下游客户决定“用多少、怎么用”；模型工厂决定“怎么路由、缓存与优化”；上游供应商决定“单价、口径与结算”。</p>
+
+      <div class="factor-matrix-wrap">
+        <div class="factor-matrix">
+          <svg viewBox="0 0 800 540" role="img" aria-label="可控性与影响量级四象限气泡图">
+            <rect x="90" y="50" width="335" height="195" fill="#f7f9ff"/>
+            <rect x="425" y="50" width="335" height="195" fill="#f2fbf6"/>
+            <rect x="90" y="245" width="335" height="195" fill="#f7f8fa"/>
+            <rect x="425" y="245" width="335" height="195" fill="#fff8f1"/>
+            <rect x="90" y="50" width="670" height="390" fill="none" stroke="#d8e0ec"/>
+            <line x1="425" y1="50" x2="425" y2="440" stroke="#c8d3e3" stroke-dasharray="4 4"/>
+            <line x1="90" y1="245" x2="760" y2="245" stroke="#c8d3e3" stroke-dasharray="4 4"/>
+
+            <text x="750" y="32" text-anchor="end" fill="#2f8f5b" font-size="12" font-weight="700">第一优先</text>
+            <text x="100" y="32" fill="#2f6fed" font-size="12" font-weight="700">第二优先</text>
+            <text x="750" y="478" text-anchor="end" fill="#9a541c" font-size="12" font-weight="700">快赢补充</text>
+            <text x="100" y="478" fill="#6b7280" font-size="12" font-weight="700">暂缓</text>
+
+            <text x="90" y="462" text-anchor="middle" fill="#7a8496" font-size="11">0</text>
+            <text x="425" y="462" text-anchor="middle" fill="#7a8496" font-size="11">50</text>
+            <text x="760" y="462" text-anchor="middle" fill="#7a8496" font-size="11">100</text>
+            <text x="425" y="512" text-anchor="middle" fill="#475467" font-size="12">可控性 →</text>
+            <text x="30" y="245" text-anchor="middle" fill="#475467" font-size="12" transform="rotate(-90 30 245)">影响量级 →</text>
+
+            <circle cx="693" cy="97" r="12" fill="#2f8f5b"><title>预缩放/裁剪图片：影响85，可控90，低成本，预计降本30–70%</title></circle>
+            <text x="708" y="101" fill="#344054" font-size="13">预缩放/裁剪</text>
+
+            <circle cx="726" cy="167" r="16" fill="#d98a2b"><title>缓存命中率：影响70，可控95，中成本，预计降本30–90%</title></circle>
+            <text x="708" y="171" text-anchor="end" fill="#344054" font-size="13">缓存命中率</text>
+
+            <circle cx="660" cy="108" r="16" fill="#d98a2b"><title>输入token压缩：影响88，可控88，中成本，预计降本30–50%</title></circle>
+            <text x="660" y="84" text-anchor="middle" fill="#344054" font-size="13">输入 token 压缩</text>
+
+            <circle cx="593" cy="70" r="16" fill="#d98a2b"><title>模型档位路由：影响100，可控75，中成本，预计降本50–60%</title></circle>
+            <text x="578" y="74" text-anchor="end" fill="#344054" font-size="13">模型档位路由</text>
+
+            <circle cx="559" cy="148" r="12" fill="#2f8f5b"><title>思维链倍率/早停：影响75，可控70，低成本，预计降本20–50%</title></circle>
+            <text x="543" y="152" text-anchor="end" fill="#344054" font-size="13">思维链倍率/早停</text>
+
+            <circle cx="626" cy="128" r="12" fill="#2f8f5b"><title>输出长度：影响82，可控82，低成本，预计降本20–40%</title></circle>
+            <text x="642" y="132" fill="#344054" font-size="13">输出长度</text>
+
+            <polygon points="626,176 648,198 626,220 604,198" fill="#c0392b"><title>Agent循环：影响62，可控80，高成本（要动架构），预计降本20–50%</title></polygon>
+            <text x="652" y="202" fill="#344054" font-size="13">Agent 循环</text>
+
+            <rect x="202" y="262" width="44" height="44" rx="6" fill="#c0392b"><title>阶梯价：影响40，可控20，高成本（看合同周期），预计降本5–20%</title></rect>
+            <text x="250" y="288" fill="#344054" font-size="13">阶梯价</text>
+
+            <circle cx="726" cy="265" r="12" fill="#2f8f5b"><title>Batch/错峰：影响45，可控95，低成本，预计降本约50%</title></circle>
+            <text x="708" y="269" text-anchor="end" fill="#344054" font-size="13">Batch / 错峰</text>
+
+            <circle cx="559" cy="284" r="16" fill="#d98a2b"><title>长上下文：影响40，可控70，中成本，预计降本30–60%</title></circle>
+            <text x="543" y="288" text-anchor="end" fill="#344054" font-size="13">长上下文</text>
+          </svg>
+
+          <div class="matrix-legend">
+            <span><i class="matrix-dot low"></i>低成本</span>
+            <span><i class="matrix-dot mid"></i>中成本</span>
+            <span><i class="matrix-dot high"></i>高成本</span>
+          </div>
+          <div class="matrix-quadrant-legend">
+            <span>右上：高影响 × 高可控 → 第一优先</span>
+            <span>左上：高影响 × 中低可控 → 第二优先</span>
+            <span>右下：中影响 × 高可控 → 快赢补充</span>
+            <span>左下：低影响 × 低可控 → 暂缓</span>
+          </div>
+        </div>
+
+        <div class="factor-action-table">
+          <table>
+            <thead>
+              <tr><th>行动</th><th>影响 / 可控</th><th>实施成本</th><th>预计降本</th><th>优先级</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="action-name">预缩放 / 裁剪图片</td><td>85 / 90</td><td>低</td><td>30–70%</td><td><span class="priority-tag p1">P1</span></td></tr>
+              <tr><td class="action-name">缓存命中率</td><td>70 / 95</td><td>中</td><td>30–90%</td><td><span class="priority-tag p1">P1</span></td></tr>
+              <tr><td class="action-name">输入 token 压缩</td><td>88 / 88</td><td>中</td><td>30–50%</td><td><span class="priority-tag p1">P1</span></td></tr>
+              <tr><td class="action-name">模型档位路由</td><td>100 / 75</td><td>中</td><td>50–60%</td><td><span class="priority-tag p2">P2</span></td></tr>
+              <tr><td class="action-name">思维链倍率 / 早停</td><td>75 / 70</td><td>低</td><td>20–50%</td><td><span class="priority-tag p2">P2</span></td></tr>
+              <tr><td class="action-name">输出长度</td><td>82 / 82</td><td>低</td><td>20–40%</td><td><span class="priority-tag p2">P2</span></td></tr>
+              <tr><td class="action-name">Agent 循环（要动架构）</td><td>62 / 80</td><td>高</td><td>20–50%</td><td><span class="priority-tag p3">P3</span></td></tr>
+              <tr><td class="action-name">阶梯价（看合同周期）</td><td>40 / 20</td><td>高</td><td>5–20%</td><td><span class="priority-tag p3">P3</span></td></tr>
+              <tr><td class="action-name">Batch / 错峰</td><td>45 / 95</td><td>低</td><td>约 50%</td><td><span class="priority-tag quick">顺手</span></td></tr>
+              <tr><td class="action-name">长上下文</td><td>40 / 70</td><td>中</td><td>30–60%</td><td><span class="priority-tag quick">顺手</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="small">位置按可控性/影响评分绘制，部分点轻微错开避免重叠；气泡旁只标因素名，预计降本见右侧清单。气泡越大、颜色越红表示实施成本越高；预计降本为运营估算区间，随场景变化，不是厂商承诺；评分不是厂商公开数据。</p>
+
+      <div class="callout">
+        <strong>执行顺序：</strong>右上第一优先 → 左上第二优先 → 右下快赢补充 → 左下暂缓；菱形/方形项单独立项。
+      </div>
+      </div>
+    </div>
+
+    <div data-factor-view="platform" hidden>
+      <div class="card">
+        <h3>平台治理成本：把固定投入摊进单位成本</h3>
+        <p>平台治理成本不是上游 token 账单，而是网关、路由、缓存、运维、合规等自建能力；它先形成月固定成本，再通过调用量摊到每次请求。</p>
+      </div>
+    </div>
+
+    <div data-factor-view="upstream" hidden>
+      <div class="card">
+        <h3>反向评估上游：先看“有效单价”，再看“异常放大”，最后看“合同财务”</h3>
+
+        <div class="callout">
+          <strong>校验结论：</strong>13 项中 10 项保留、2 项拆分、1 项改为系数；补充 6 项后按“用量型 / 失败型 / 合同财务型”重排。tokenizer 不是独立账单行，而是有效 token 系数；工具费与检索侧模型调用要分开。
+        </div>
+
+        <div class="upstream-categories">
+          <div class="upstream-cat usage"><strong>用量型</strong><span>随调用量线性放大</span></div>
+          <div class="upstream-cat fail"><strong>失败型</strong><span>异常时翻倍</span></div>
+          <div class="upstream-cat contract"><strong>合同财务型</strong><span>单价/结算跳变</span></div>
+        </div>
+
+        <div class="table-wrap upstream-table">
+          <table>
+            <thead>
+              <tr><th>类别</th><th>上游因素</th><th>计费机制 / 触发条件</th><th>对成本的影响</th><th>评估 / 优化动作</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">缓存写入溢价 / TTL 存储费</td><td>缓存写入常为普通输入 1.25x，另收存储/小时；TTL 越长越贵</td><td>命中率低或 TTL 过长时，缓存净收益可能为负</td><td>按供应商/TTL 算净收益；只缓存高频长 prompt；监控命中率</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">推理 / 思维链放大</td><td>隐藏 CoT 常按输出 token 计费，可能放大 2–10x</td><td>复杂任务账单远超预估</td><td>设 reasoning budget/早停；按任务分档；对比非推理模型</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">长输出 / 未限 max_tokens</td><td>输出单价通常为输入 4–8x；未设上限会跑满</td><td>单次调用成本失控</td><td>强制 max_tokens/JSON schema；输出后处理；按场景压长度</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">多模态分辨率 / 秒数</td><td>图片按分辨率/图块，音频/视频按秒/分钟</td><td>高清图、长语音、视频重生成放大成本</td><td>预缩放/裁剪；限时长/分辨率；先草稿后放大</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">工具 / 检索侧费用</td><td>内置搜索/代码解释器按次；embedding/rerank 按量</td><td>工具与检索成本混在 token 外</td><td>拆分工具/检索预算；限制调用次数；缓存检索结果</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">超窗截断 / 分段重算 + 长上下文分段价</td><td>超上下文触发截断/重跑；超阈值部分单价更高</td><td>长文档重复计费，单价跳档</td><td>按长度路由；压缩/摘要；监控超窗率与分段价</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">tokenizer 膨胀</td><td>中文/代码/符号切分差异导致同文本 token 数不同</td><td>名义单价低但有效 token 多，实际更贵</td><td>用自有语料测 token/千字；把膨胀系数折算进比价</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">最小计费单位 / 取整</td><td>按请求/1K tokens/图片/秒向上取整</td><td>小请求、短音频被取整放大</td><td>合并小请求；批处理；按计费粒度估算</td></tr>
+              <tr><td><span class="cat-tag usage">用量</span></td><td class="action-name">Batch / 缓存折扣与延迟</td><td>Batch 有折扣但延迟高；缓存折扣依赖命中</td><td>折扣与 SLA/机会成本需一起算</td><td>非实时任务走 Batch；实时任务不硬套</td></tr>
+              <tr><td><span class="cat-tag fail">失败</span></td><td class="action-name">重试 / 超时计费</td><td>超时可能已计输入；重试重复计费</td><td>失败率高时账单翻倍</td><td>设超时/重试预算；幂等；区分可重试错误</td></tr>
+              <tr><td><span class="cat-tag fail">失败</span></td><td class="action-name">跨模型降级</td><td>失败后切备用模型，价目/质量不同</td><td>降级成本不可控，质量波动</td><td>按错误类型路由；设降级白名单/预算；记录降级率</td></tr>
+              <tr><td><span class="cat-tag fail">失败</span></td><td class="action-name">限流 / 并发溢出</td><td>触发 RPM/TPM 限流后排队或转更贵通道</td><td>高峰期成本上升、SLA 下降</td><td>预留并发/PTU；队列削峰；监控限流率</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">阶梯 / 承诺量未达标</td><td>承诺用量未达阈值，折扣失效或补差额</td><td>实际单价高于预期</td><td>滚动预测；留缓冲；按月复盘承诺量</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">商务折扣到期 / 调价</td><td>促销价到期、目录价调整</td><td>续约/调价后成本跳升</td><td>合同价格日历；锁价；提前谈阶梯</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">汇率 / 币种波动</td><td>USD/CNY 结算，汇率变化</td><td>本币成本波动</td><td>锁汇/报价缓冲；统一结算币种</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">区域 / 版本差异</td><td>区域端点、模型版本/弃用差异</td><td>迁移/兼容/区域溢价</td><td>固定版本；区域比价；预留迁移预算</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">预置吞吐 / 专属实例闲置</td><td>PTU/专属容量固定费，闲时也计费</td><td>利用率低时单位成本高</td><td>混合按量与预留；按利用率调容量</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">免费额度 / 赠送额度到期</td><td>赠送额度过期、限模型/区域</td><td>预算突然增加</td><td>建额度台账；到期前迁移；预算按实付</td></tr>
+              <tr><td><span class="cat-tag contract">合同</span></td><td class="action-name">税费 / 支付 / 合规</td><td>VAT、预提税、支付通道费、跨境合规</td><td>总拥有成本高于目录价</td><td>计入 TCO；合规评估；优先本地区域</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="small">口径：有效 token 数 = 原始 token × tokenizer 膨胀系数；缓存净收益 = 命中节省 − 写入溢价 − 存储费；实付 ≈ 目录价 × 阶梯/折扣 × 汇率 + 税费/支付费。以上为反向评估上游的运营口径，不替代合同和财务核算。</p>
+
+        <div class="callout">
+          <strong>关注顺序：</strong>先算有效单价（tokenizer × 缓存 × 长上下文 × 最小计费单位）→ 再算异常放大（重试/降级/限流）→ 最后算合同财务（阶梯/折扣/汇率/税费）。
+        </div>
+      </div>
+    </div>
+    <div class="card governance-card">
+      <h3>具体治理方式</h3>
+      <div class="governance-grid">
+        <div class="governance-item">
+          <div class="governance-head">
+            <span class="governance-layer">① 客户使用层</span>
+            <span class="governance-owner">客户 + 产品</span>
+          </div>
+          <span class="governance-sub">用法优化</span>
+          <ul class="measure-list">
+            <li>输出约束（限 max_tokens / 模板化）</li>
+            <li>多模态预缩放</li>
+            <li>会话压缩 / 长上下文裁剪</li>
+          </ul>
+        </div>
+        <div class="governance-item">
+          <div class="governance-head">
+            <span class="governance-layer">② 工厂治理层</span>
+            <span class="governance-owner">技术</span>
+          </div>
+          <span class="governance-sub">网关能力</span>
+          <ul class="measure-list">
+            <li>模型路由 / 级联</li>
+            <li>提示缓存 + 语义缓存</li>
+            <li>Batch / 错峰</li>
+          </ul>
+        </div>
+        <div class="governance-item">
+          <div class="governance-head">
+            <span class="governance-layer">③ 供应结算层</span>
+            <span class="governance-owner">采购</span>
+          </div>
+          <span class="governance-sub">采购谈判</span>
+          <ul class="measure-list">
+            <li>阶梯价 / 承诺量</li>
+            <li>预留吞吐</li>
+            <li>计费口径锁定</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <section id="roadmap">
+    <div class="section-head">
+      <span class="no">08</span>
+      <h2>30 / 60 / 90 天落地路线</h2>
+      <span class="sub">从可视化到常态化治理</span>
+    </div>
+
+    <div class="card">
+      <div class="roadmap">
+        <div class="phase">
+          <span class="phase-tag">0–30 天</span>
+          <h4>看清账单</h4>
+          <ul>
+            <li>建立 token 账本：按场景、模型、租户记录输入/输出/缓存/重试</li>
+            <li>盘点 Top 10 成本场景与调用量</li>
+            <li>接入 Batch、缓存等低风险优化</li>
+            <li>设定预算告警与异常检测</li>
+          </ul>
+        </div>
+        <div class="phase">
+          <span class="phase-tag">30–60 天</span>
+          <h4>结构性降本</h4>
+          <ul>
+            <li>上线模型路由：简单任务走经济档</li>
+            <li>RAG top-k、重排、上下文压缩</li>
+            <li>输出模板化与 max_tokens 治理</li>
+            <li>建立质量评估集与回归测试</li>
+          </ul>
+        </div>
+        <div class="phase">
+          <span class="phase-tag">60–90 天</span>
+          <h4>常态化运营</h4>
+          <ul>
+            <li>语义缓存与蒸馏/微调评估</li>
+            <li>多供应商灰度与故障切换</li>
+            <li>按“每次成功任务成本”考核</li>
+            <li>商务谈判与承诺用量</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>建议跟踪的指标</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>指标</th><th>定义</th><th>目标方向</th></tr></thead>
+          <tbody>
+            <tr><td>每次成功任务成本</td><td>总 token 成本 / 成功完成任务数</td><td>下降，且质量不降</td></tr>
+            <tr><td>缓存命中率</td><td>缓存命中输入 tokens / 总输入 tokens</td><td>提升至 60%–90%</td></tr>
+            <tr><td>重试率</td><td>失败或重试请求 / 总请求</td><td>降至 5% 以下</td></tr>
+            <tr><td>平均输出 tokens</td><td>每次任务输出 tokens</td><td>在质量达标前提下降</td></tr>
+            <tr><td>降档占比</td><td>经济档请求 / 总请求</td><td>提升，但需质量守门</td></tr>
+            <tr><td>P95 时延</td><td>95 分位响应时间</td><td>满足业务 SLA</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="sources">
+    <div class="section-head">
+      <span class="no">09</span>
+      <h2>数据来源</h2>
+      <span class="sub">官方定价页与价格快照</span>
+    </div>
+    <div class="card">
+      <div class="sources" id="sources-list"></div>
+      <p class="small" style="margin-top:12px">Anthropic 与 Google 的抓取全文较长，已保存为 <a href="docs/anthropic-pricing.md">Anthropic 价格快照</a> 和 <a href="docs/google-pricing.md">Google 价格快照</a>，便于复核。</p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p><strong>模型工厂维度评估 Token 与账单优化报告</strong> · 2026-12-22 · 覆盖 10 家厂商 / 31 个版本 / 15 个典型场景。</p>
+    <p>价格均为官方公开标价，折算汇率 1 USD ≈ 7.2 CNY；场景成本为建模测算，不代表真实客户账单。转载请注明来源。</p>
+  </footer>
+
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/scenarios.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
