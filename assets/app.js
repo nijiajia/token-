@@ -39,6 +39,10 @@
     return `<span class="tag ${cls}">${esc(status)}</span>`;
   }
 
+  function payMode(m) {
+    return m.region === "海外" ? "后付 · 绑卡月结" : "余额充值 · 按量扣减";
+  }
+
   function nativePrice(m) {
     const symbol = m.currency === "USD" ? "$" : "¥";
     return `${symbol}${Number(m.input).toFixed(2)} / ${symbol}${Number(m.output).toFixed(2)}`;
@@ -95,7 +99,7 @@
         <td class="num">${esc(m.long_context || "—")}</td>
         <td class="num">${esc(m.variant || "—")}</td>
         <td class="num">${esc(m.batch || "—")}</td>
-        <td><div>${esc(m.effective || "—")}</div><small>${esc(m.billing_mode || "")}</small></td>
+        <td><div>${esc(payMode(m))}</div><small>${esc(m.billing_mode || "")}</small></td>
       </tr>`;
     }).join("");
 
