@@ -88,11 +88,11 @@
       <p class="small">注：条形长度表示相对影响量级，具体权重随业务场景变化，不代表固定百分比。</p>
 
       <div class="callout good">
-        <strong>一句话结论：</strong>模型档位决定单价上限，输入/输出结构决定用量，缓存与重试决定浪费；按场景路由、压缩上下文并提高缓存命中，在本报告的测算口径下可降低 50%–80% 的 token 成本，同时需用质量评估守住底线。
+        <strong>一句话结论：</strong>模型档位决定单价上限，输入/输出结构决定用量，缓存与重试决定浪费；在本报告基线场景的测算中，单因子优化可降 24%–61%，多项组合（降档 + 输入/输出压缩 + 缓存命中提升）可降约 83%；真实降幅需用自有 trace 与 A/B 校准，同时用质量评估守住底线。
       </div>
 
       <div class="source-note">
-        <strong>依据说明：</strong>价格数据来自 10 家厂商官方定价页（OpenAI、Anthropic、Google、DeepSeek、火山方舟、阿里百炼、Kimi、智谱、MiniMax、百度千帆），完整链接见 <a href="#sources">第 09 节数据来源</a>。维度排序、50%–80% 降本区间与场景成本，是基于本报告第 06 节成本测算的建模归纳，不是厂商公开统计或行业统一口径。
+        <strong>依据说明：</strong>价格数据来自 10 家厂商官方定价页（OpenAI、Anthropic、Google、DeepSeek、火山方舟、阿里百炼、Kimi、智谱、MiniMax、百度千帆），完整链接见 <a href="#sources">第 09 节数据来源</a>。降本数字来自本报告第 06 节的基线场景测算与单因子消融（详见 <code>output/sensitivity.csv</code>）；维度排序为定性判断，不是厂商公开统计或行业统一口径。
       </div>
     </div>
   </section>
@@ -388,40 +388,43 @@
             <text x="750" y="478" text-anchor="end" fill="#9a541c" font-size="12" font-weight="700">快赢补充</text>
             <text x="100" y="478" fill="#6b7280" font-size="12" font-weight="700">暂缓</text>
 
-            <text x="90" y="462" text-anchor="middle" fill="#7a8496" font-size="11">0</text>
-            <text x="425" y="462" text-anchor="middle" fill="#7a8496" font-size="11">50</text>
-            <text x="760" y="462" text-anchor="middle" fill="#7a8496" font-size="11">100</text>
+            <text x="90" y="462" text-anchor="middle" fill="#7a8496" font-size="11">低</text>
+            <text x="425" y="462" text-anchor="middle" fill="#7a8496" font-size="11">中</text>
+            <text x="760" y="462" text-anchor="middle" fill="#7a8496" font-size="11">高</text>
             <text x="425" y="512" text-anchor="middle" fill="#475467" font-size="12">可控性 →</text>
             <text x="30" y="245" text-anchor="middle" fill="#475467" font-size="12" transform="rotate(-90 30 245)">影响量级 →</text>
+            <text x="78" y="60" text-anchor="end" fill="#9aa5b8" font-size="10">高</text>
+            <text x="78" y="249" text-anchor="end" fill="#9aa5b8" font-size="10">中</text>
+            <text x="78" y="438" text-anchor="end" fill="#9aa5b8" font-size="10">低</text>
 
-            <circle cx="693" cy="97" r="12" fill="#2f8f5b"><title>预缩放/裁剪图片：影响85，可控90，低成本，预计降本30–70%</title></circle>
+            <circle cx="693" cy="97" r="12" fill="#2f8f5b"><title>预缩放/裁剪：右上象限（高影响 × 高可控），实施成本低</title></circle>
             <text x="708" y="101" fill="#344054" font-size="13">预缩放/裁剪</text>
 
-            <circle cx="726" cy="167" r="16" fill="#d98a2b"><title>缓存命中率：影响70，可控95，中成本，预计降本30–90%</title></circle>
+            <circle cx="726" cy="167" r="16" fill="#d98a2b"><title>缓存命中率：右上象限（高影响 × 高可控），实施成本中</title></circle>
             <text x="708" y="171" text-anchor="end" fill="#344054" font-size="13">缓存命中率</text>
 
-            <circle cx="660" cy="108" r="16" fill="#d98a2b"><title>输入token压缩：影响88，可控88，中成本，预计降本30–50%</title></circle>
+            <circle cx="660" cy="108" r="16" fill="#d98a2b"><title>输入 token 压缩：右上象限（高影响 × 高可控），实施成本中</title></circle>
             <text x="660" y="84" text-anchor="middle" fill="#344054" font-size="13">输入 token 压缩</text>
 
-            <circle cx="593" cy="70" r="16" fill="#d98a2b"><title>模型档位路由：影响100，可控75，中成本，预计降本50–60%</title></circle>
+            <circle cx="593" cy="70" r="16" fill="#d98a2b"><title>模型档位路由：右上象限（影响最高，可控中等），实施成本中</title></circle>
             <text x="578" y="74" text-anchor="end" fill="#344054" font-size="13">模型档位路由</text>
 
-            <circle cx="559" cy="148" r="12" fill="#2f8f5b"><title>思维链倍率/早停：影响75，可控70，低成本，预计降本20–50%</title></circle>
+            <circle cx="559" cy="148" r="12" fill="#2f8f5b"><title>思维链倍率 / 早停：右上象限（高影响 × 高可控），实施成本低</title></circle>
             <text x="543" y="152" text-anchor="end" fill="#344054" font-size="13">思维链倍率/早停</text>
 
-            <circle cx="626" cy="128" r="12" fill="#2f8f5b"><title>输出长度：影响82，可控82，低成本，预计降本20–40%</title></circle>
+            <circle cx="626" cy="128" r="12" fill="#2f8f5b"><title>输出长度：右上象限（高影响 × 高可控），实施成本低</title></circle>
             <text x="642" y="132" fill="#344054" font-size="13">输出长度</text>
 
-            <polygon points="626,176 648,198 626,220 604,198" fill="#c0392b"><title>Agent循环：影响62，可控80，高成本（要动架构），预计降本20–50%</title></polygon>
+            <polygon points="626,176 648,198 626,220 604,198" fill="#c0392b"><title>Agent 循环：右上象限，但需动架构，实施成本高</title></polygon>
             <text x="652" y="202" fill="#344054" font-size="13">Agent 循环</text>
 
-            <rect x="202" y="262" width="44" height="44" rx="6" fill="#c0392b"><title>阶梯价：影响40，可控20，高成本（看合同周期），预计降本5–20%</title></rect>
+            <rect x="202" y="262" width="44" height="44" rx="6" fill="#c0392b"><title>阶梯价：左下象限（低影响 × 低可控），受合同周期约束</title></rect>
             <text x="250" y="288" fill="#344054" font-size="13">阶梯价</text>
 
-            <circle cx="726" cy="265" r="12" fill="#2f8f5b"><title>Batch/错峰：影响45，可控95，低成本，预计降本约50%</title></circle>
+            <circle cx="726" cy="265" r="12" fill="#2f8f5b"><title>Batch / 错峰：右下象限（中影响 × 高可控），实施成本低</title></circle>
             <text x="708" y="269" text-anchor="end" fill="#344054" font-size="13">Batch / 错峰</text>
 
-            <circle cx="559" cy="284" r="16" fill="#d98a2b"><title>长上下文：影响40，可控70，中成本，预计降本30–60%</title></circle>
+            <circle cx="559" cy="284" r="16" fill="#d98a2b"><title>长上下文：右下象限（中影响 × 高可控），实施成本中</title></circle>
             <text x="543" y="288" text-anchor="end" fill="#344054" font-size="13">长上下文</text>
           </svg>
 
@@ -441,27 +444,28 @@
         <div class="factor-action-table">
           <table>
             <thead>
-              <tr><th>行动</th><th>影响 / 可控</th><th>实施成本</th><th>预计降本</th><th>优先级</th></tr>
+              <tr><th>行动</th><th>实施成本</th><th>优先级</th></tr>
             </thead>
             <tbody>
-              <tr><td class="action-name">预缩放 / 裁剪图片</td><td>85 / 90</td><td>低</td><td>30–70%</td><td><span class="priority-tag p1">P1</span></td></tr>
-              <tr><td class="action-name">缓存命中率</td><td>70 / 95</td><td>中</td><td>30–90%</td><td><span class="priority-tag p1">P1</span></td></tr>
-              <tr><td class="action-name">输入 token 压缩</td><td>88 / 88</td><td>中</td><td>30–50%</td><td><span class="priority-tag p1">P1</span></td></tr>
-              <tr><td class="action-name">模型档位路由</td><td>100 / 75</td><td>中</td><td>50–60%</td><td><span class="priority-tag p2">P2</span></td></tr>
-              <tr><td class="action-name">思维链倍率 / 早停</td><td>75 / 70</td><td>低</td><td>20–50%</td><td><span class="priority-tag p2">P2</span></td></tr>
-              <tr><td class="action-name">输出长度</td><td>82 / 82</td><td>低</td><td>20–40%</td><td><span class="priority-tag p2">P2</span></td></tr>
-              <tr><td class="action-name">Agent 循环（要动架构）</td><td>62 / 80</td><td>高</td><td>20–50%</td><td><span class="priority-tag p3">P3</span></td></tr>
-              <tr><td class="action-name">阶梯价（看合同周期）</td><td>40 / 20</td><td>高</td><td>5–20%</td><td><span class="priority-tag p3">P3</span></td></tr>
-              <tr><td class="action-name">Batch / 错峰</td><td>45 / 95</td><td>低</td><td>约 50%</td><td><span class="priority-tag quick">顺手</span></td></tr>
-              <tr><td class="action-name">长上下文</td><td>40 / 70</td><td>中</td><td>30–60%</td><td><span class="priority-tag quick">顺手</span></td></tr>
+              <tr><td class="action-name">预缩放 / 裁剪图片</td><td>低</td><td><span class="priority-tag p1">P1</span></td></tr>
+              <tr><td class="action-name">缓存命中率</td><td>中</td><td><span class="priority-tag p1">P1</span></td></tr>
+              <tr><td class="action-name">输入 token 压缩</td><td>中</td><td><span class="priority-tag p1">P1</span></td></tr>
+              <tr><td class="action-name">模型档位路由</td><td>中</td><td><span class="priority-tag p2">P2</span></td></tr>
+              <tr><td class="action-name">思维链倍率 / 早停</td><td>低</td><td><span class="priority-tag p2">P2</span></td></tr>
+              <tr><td class="action-name">输出长度</td><td>低</td><td><span class="priority-tag p2">P2</span></td></tr>
+              <tr><td class="action-name">Agent 循环（要动架构）</td><td>高</td><td><span class="priority-tag p3">P3</span></td></tr>
+              <tr><td class="action-name">阶梯价（看合同周期）</td><td>高</td><td><span class="priority-tag p3">P3</span></td></tr>
+              <tr><td class="action-name">Batch / 错峰</td><td>低</td><td><span class="priority-tag quick">顺手</span></td></tr>
+              <tr><td class="action-name">长上下文</td><td>中</td><td><span class="priority-tag quick">顺手</span></td></tr>
             </tbody>
           </table>
         </div>
       </div>
-      <p class="small">位置按可控性/影响评分绘制，部分点轻微错开避免重叠；气泡旁只标因素名，预计降本见右侧清单。气泡越大、颜色越红表示实施成本越高；预计降本为运营估算区间，随场景变化，不是厂商承诺；评分不是厂商公开数据。</p>
+      <p class="small">图为定性象限判断，不做数值打分：横轴 = 工厂 / 客户侧对该成本因子的可控程度，纵轴 = 该因子对账单的影响量级，两者只分高 / 中 / 低；气泡大小与颜色表示实施成本，气泡位置轻微错开仅为避免重叠。表内只保留实施成本与优先级；具体降本百分比需用自有 trace（token 分布、缓存命中率、重试率）与 A/B 实测回填，本报告不给未经验证的区间。</p>
 
       <div class="callout">
-        <strong>执行顺序：</strong>右上第一优先 → 左上第二优先 → 右下快赢补充 → 左下暂缓；菱形/方形项单独立项。
+        <strong>执行顺序：</strong>右上第一优先 → 左上第二优先 → 右下快赢补充 → 左下暂缓；菱形 / 方形项单独立项。<br>
+        <strong>优先级规则：</strong>P1 = 右上象限且不改变输出质量（纯工程侧开关，可直接灰度）；P2 = 影响高但会改变输出质量，需评测与灰度；P3 = 需动架构或受合同周期约束；“顺手” = 只在特定场景（离线、长文）成立，随场景按需启用。
       </div>
       </div>
     </div>
